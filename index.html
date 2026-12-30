@@ -1,1 +1,288 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Antrenman Programım</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --success: #22c55e;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    margin: 0; padding: 16px;
+    background: var(--bg); color: var(--text);
+    padding-bottom: 90px;
+  }
+  header { text-align: center; margin-bottom: 18px; }
+  header h1 { font-size: 1.4rem; margin: 0 0 4px 0; color: var(--accent); }
+  header p { font-size: 0.85rem; color: var(--muted); margin: 0; }
+
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    gap: 8px; margin-bottom: 20px;
+  }
+  .day-btn {
+    background: var(--card); border: 1px solid #334155;
+    color: var(--text); padding: 12px 6px; border-radius: 12px;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; text-align: center;
+  }
+  .day-btn span { display: block; font-size: 0.72rem; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  .day-btn.active { background: var(--accent-dark); border-color: var(--accent); }
+  .day-btn.active span { color: #e0f2fe; }
+
+  .note-box {
+    background: rgba(245, 158, 11, 0.12);
+    border-left: 4px solid var(--warn);
+    padding: 10px 14px; border-radius: 8px;
+    font-size: 0.85rem; color: #fde68a; margin-bottom: 16px;
+  }
+
+  .exercise-card {
+    background: var(--card); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px;
+    display: flex; gap: 12px; align-items: flex-start;
+    border: 1px solid #334155; transition: opacity 0.2s;
+  }
+  .exercise-card.done { opacity: 0.55; border-color: var(--success); }
+
+  .check-btn {
+    width: 26px; height: 26px; min-width: 26px;
+    border-radius: 50%; border: 2px solid var(--muted);
+    background: transparent; color: white; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    margin-top: 4px;
+  }
+  .exercise-card.done .check-btn { background: var(--success); border-color: var(--success); }
+
+  .icon-box {
+    width: 52px; height: 52px; min-width: 52px;
+    border-radius: 12px; background: #0f172a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; border: 1px solid #334155;
+  }
+
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 1rem; font-weight: 600; margin: 0 0 4px 0; }
+  .ex-sets {
+    display: inline-block; background: rgba(56, 189, 248, 0.15);
+    color: var(--accent); padding: 2px 8px; border-radius: 6px;
+    font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;
+  }
+  .ex-desc { font-size: 0.8rem; color: var(--muted); margin: 0 0 10px 0; line-height: 1.35; }
+
+  .links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .link-btn {
+    text-decoration: none; font-size: 0.75rem; font-weight: 600;
+    padding: 6px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn-img { background: #334155; color: #f8fafc; }
+  .btn-yt { background: #dc2626; color: #fff; }
+
+  .timer-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #020617; border-top: 1px solid #334155;
+    padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .timer-display { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .timer-btns button {
+    background: var(--accent-dark); color: white; border: none;
+    padding: 8px 12px; border-radius: 8px; font-weight: 600; margin-left: 6px; cursor: pointer;
+  }
+  .timer-btns button.reset { background: #334155; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏋️‍♂️ Antrenman Programım</h1>
+  <p>Gününü seç, hareketleri işaretle ve formunu kontrol et.</p>
+</header>
+
+<div class="days-grid" id="daysGrid"></div>
+<div id="content"></div>
+
+<div class="timer-bar">
+  <div>
+    <div style="font-size:0.7rem;color:#94a3b8;">DİNLENME SAYACI</div>
+    <div class="timer-display" id="timerDisplay">01:30</div>
+  </div>
+  <div class="timer-btns">
+    <button onclick="startTimer(60)">60sn</button>
+    <button onclick="startTimer(90)">90sn</button>
+    <button onclick="startTimer(120)">2dk</button>
+    <button class="reset" onclick="resetTimer()">Sıfırla</button>
+  </div>
+</div>
+
+<script>
+const program = [
+  {
+    id: 1, title: "Gün 1", sub: "Üst A",
+    note: "Setlerde 2–3 tekrar yedekte bırak.",
+    exercises: [
+      { name: "Makine Chest Press", sets: "3×8–12", icon: "💪", desc: "Sırtını sehpaya tam daya, omuzları geride ve aşağıda tutarak it.", q: "machine chest press exercise" },
+      { name: "Chest-Supported Row", sets: "3×8–12", icon: "🚣", desc: "Göğüs pedine tam yaslan, kürek kemiklerini birbirine yaklaştırarak çek.", q: "chest supported row machine" },
+      { name: "Incline Machine Press", sets: "2×10–15", icon: "📐", desc: "Üst göğüs odaklı kontrollü itiş yap, negatifte yavaşça indir.", q: "incline chest press machine" },
+      { name: "Neutral-Grip Lat Pulldown", sets: "3×8–12", icon: "⬇️", desc: "Avuç içleri birbirine bakacak şekilde barı üst göğsüne doğru çek.", q: "neutral grip lat pulldown" },
+      { name: "Oturarak Lateral Raise", sets: "2×12–20", icon: "🦅", desc: "Dirsekler hafif bükülü, omuz hizasına kadar kontrollü kaldır.", q: "seated dumbbell lateral raise" },
+      { name: "Rope Triceps Pressdown", sets: "2×10–15", icon: "🪢", desc: "Dirsekleri gövdeye sabitle, alt noktada halatı iki yana aç.", q: "rope triceps pushdown" },
+      { name: "Oturarak Cable Curl", sets: "2×10–15", icon: "🦾", desc: "Gövdeyi sallamadan sadece ön kolu bükerek kabloyu yukarı çek.", q: "seated cable bicep curl" }
+    ]
+  },
+  {
+    id: 2, title: "Gün 2", sub: "Alt A",
+    note: "Belin yuvarlanıyorsa leg press derinliğini azalt veya çıkar.",
+    exercises: [
+      { name: "Leg Press", sets: "3×8–12", icon: "🦵", desc: "Bel rahat ve sırtlıkta sabit kalacak hareket aralığında çalış.", q: "leg press machine form" },
+      { name: "Seated Leg Curl", sets: "3×10–15", icon: "🦿", desc: "Uyluk pedini sıkı kilitle, topukları altına doğru tam bük.", q: "seated leg curl machine" },
+      { name: "Leg Extension", sets: "2×10–15", icon: "⚡", desc: "Üst noktada 1 saniye sıkıştırarak bekle, yavaşça indir.", q: "leg extension machine" },
+      { name: "Glute Drive / Hip Thrust Makinesi", sets: "2×8–12", icon: "🔥", desc: "Yalnız ağrısızsa yap; belini çukurlaştırmadan kalçanı sık.", q: "glute drive hip thrust machine" },
+      { name: "Calf Press", sets: "2×10–15", icon: "🦶", desc: "Alt noktada baldırları esnet, üstte parmak ucunda 1 saniye dur.", q: "calf press on leg press machine" }
+    ]
+  },
+  {
+    id: 3, title: "Gün 3", sub: "Dinlenme",
+    note: "Dinlenme ya da rahat tempoda yürüyüş. Ağrı artıyorsa antrenman ekleme.",
+    exercises: [
+      { name: "Hafif Yürüyüş / Aktif Dinlenme", sets: "20–40 dk", icon: "🚶‍♂️", desc: "Rahat, konuşabileceğin tempoda yürüyüş veya esneme.", q: "light walking recovery" }
+    ]
+  },
+  {
+    id: 4, title: "Gün 4", sub: "Üst B",
+    note: "Omuz press sadece bel tamamen destekli ve ağrısızsa yapılmalı.",
+    exercises: [
+      { name: "Incline Chest-Supported Press", sets: "3×8–12", icon: "📐", desc: "Göğüs ve sırt tam destekli şekilde yukarı ve öne doğru it.", q: "incline chest press machine" },
+      { name: "Chest-Supported Machine Row", sets: "3×8–12", icon: "🚣", desc: "Belde yük oluşturmadan sırt kaslarınla dirsekleri geriye çek.", q: "chest supported machine row" },
+      { name: "Pec Deck", sets: "2×12–15", icon: "🦋", desc: "Göğüs kaslarını hissederek kolları ortada kontrollü birleştir.", q: "pec deck fly machine" },
+      { name: "Lat Pulldown", sets: "2×10–15", icon: "⬇️", desc: "Omuz genişliğinden biraz geniş tutuşla köprücük kemiğine çek.", q: "lat pulldown machine form" },
+      { name: "Oturarak Machine Shoulder Press", sets: "2×8–12", icon: "🏋️", desc: "Yalnız bel tamamen destekli ve ağrısızsa (değilse lateral raise).", q: "seated shoulder press machine" },
+      { name: "Rear-Delt Machine", sets: "2×12–20", icon: "🎯", desc: "Ters pec deck ile arka omuzları hedefle, omuzları silkmeden aç.", q: "rear delt fly machine" },
+      { name: "Oturarak Cable Curl", sets: "2×10–15", icon: "🦾", desc: "Tam esneme ve tam sıkışma sağlayarak kontrollü tekrarla.", q: "seated cable curl" },
+      { name: "Cable Triceps Extension", sets: "2×10–15", icon: "🪢", desc: "Dirsekler sabit, arka kolları sonuna kadar kilitleyerek it.", q: "cable triceps extension" }
+    ]
+  },
+  {
+    id: 5, title: "Gün 5", sub: "Alt B",
+    note: "Ağrı veya gövde pozisyonunda bozulma olursa hareketi bırak.",
+    exercises: [
+      { name: "Seated Leg Curl", sets: "3×8–12", icon: "🦿", desc: "Arka bacakları kontrollü büküp yavaşça açarak ısın ve güçlen.", q: "seated leg curl machine" },
+      { name: "Leg Extension", sets: "3×10–15", icon: "⚡", desc: "Ön bacak odaklı, ani sıçrama yapmadan akıcı tekrarlar.", q: "leg extension machine" },
+      { name: "Belt Squat", sets: "2×8–12", icon: "⛓️", desc: "Sadece bel rahat kalıyorsa (değilse leg press hafif 2×10–15).", q: "belt squat machine form" },
+      { name: "Hip Abductor", sets: "2×12–20", icon: "↔️", desc: "Sırtlıkta sabit durarak bacakları yanlara doğru kontrollü aç.", q: "hip abductor machine" },
+      { name: "Calf Raise Machine", sets: "2×10–15", icon: "🦶", desc: "Omuz pedlerini veya oturarak makineyi kullan, tam esneme yap.", q: "calf raise machine" }
+    ]
+  },
+  {
+    id: 6, title: "Gün 6", sub: "Aksesuar",
+    note: "Yalnız toparlanman iyiyse yap. Zorlayıcı set veya ağır deneme günü değil.",
+    exercises: [
+      { name: "Oturarak Biceps Curl", sets: "2×12–15", icon: "💪", desc: "Hafif-orta ağırlıkla temiz form ve yüksek kan akışı.", q: "seated dumbbell bicep curl" },
+      { name: "Rope Pressdown", sets: "2×12–15", icon: "🪢", desc: "Dirsekleri yormadan kontrollü arka kol çalışması.", q: "rope triceps pressdown" },
+      { name: "Lateral Raise", sets: "2×15–20", icon: "🦅", desc: "Yan omuzları hafif kiloyla kontrollü şekilde çalıştır.", q: "lateral raise form" },
+      { name: "Rahat Tempolu Kardiyo", sets: "20–30 dk", icon: "🚴", desc: "Hafif eğimli yürüyüş veya sabit bisiklet.", q: "low intensity steady state cardio" }
+    ]
+  },
+  {
+    id: 7, title: "Gün 7", sub: "Dinlenme",
+    note: "Tam dinlenme. Haftada 4 güne düşerse Gün 6'yı çıkar; ana dört seansı sırayla sürdür.",
+    exercises: [
+      { name: "Tam Dinlenme", sets: "Tüm Gün", icon: "😴", desc: "Kasların büyümesi ve toparlanması için uyku ve beslenmeye odaklan.", q: "rest day recovery tips" }
+    ]
+  }
+];
+
+let activeDay = 1;
+let completed = JSON.parse(localStorage.getItem("workout_done") || "{}");
+
+function renderDays() {
+  const grid = document.getElementById("daysGrid");
+  grid.innerHTML = program.map(d => `
+    <button class="day-btn ${d.id === activeDay ? 'active' : ''}" onclick="selectDay(${d.id})">
+      ${d.title}<span>${d.sub}</span>
+    </button>
+  `).join("");
+}
+
+function selectDay(id) {
+  activeDay = id;
+  renderDays();
+  renderContent();
+}
+
+function toggleDone(dayId, idx) {
+  const key = `${dayId}_${idx}`;
+  completed[key] = !completed[key];
+  localStorage.setItem("workout_done", JSON.stringify(completed));
+  renderContent();
+}
+
+function renderContent() {
+  const day = program.find(d => d.id === activeDay);
+  const el = document.getElementById("content");
+  el.innerHTML = `
+    <div class="note-box">⚠️ <strong>Not:</strong> ${day.note}</div>
+    ${day.exercises.map((ex, idx) => {
+      const isDone = !!completed[`${day.id}_${idx}`];
+      const imgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(ex.q)}`;
+      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.q + ' how to')}`;
+      return `
+        <div class="exercise-card ${isDone ? 'done' : ''}">
+          <button class="check-btn" onclick="toggleDone(${day.id}, ${idx})">${isDone ? '✓' : ''}</button>
+          <div class="icon-box">${ex.icon}</div>
+          <div class="ex-info">
+            <h3 class="ex-name">${ex.name}</h3>
+            <div class="ex-sets">${ex.sets}</div>
+            <p class="ex-desc">${ex.desc}</p>
+            <div class="links">
+              <a class="link-btn btn-img" href="${imgUrl}" target="_blank">🖼️ Google Görsel</a>
+              <a class="link-btn btn-yt" href="${ytUrl}" target="_blank">▶️ YouTube Video</a>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("")}
+  `;
+}
+
+let timerInt = null;
+let timeLeft = 90;
+function updateTimer() {
+  const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+  const s = String(timeLeft % 60).padStart(2, '0');
+  document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+}
+function startTimer(sec) {
+  clearInterval(timerInt);
+  timeLeft = sec;
+  updateTimer();
+  timerInt = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) {
+      clearInterval(timerInt);
+      document.getElementById("timerDisplay").textContent = "SÜRE DOLDU!";
+    }
+  }, 1000);
+}
+function resetTimer() {
+  clearInterval(timerInt);
+  timeLeft = 90;
+  updateTimer();
+}
+
+renderDays();
+renderContent();
+</script>
+</body>
+</html>
